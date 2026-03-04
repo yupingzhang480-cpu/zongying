@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 内部工单处理系统 (Task_Flow_V3)</title>
+    <style>
+        :root { --primary-color: #2c3e50; --accent-color: #3b82f6; --bg-color: #f3f4f6; --text-color: #333; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg-color); margin: 0; display: flex; height: 100vh; color: var(--text-color); }
+        
+        /* 侧边栏 */
+        .sidebar { width: 220px; background-color: #fff; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; font-weight: bold; font-size: 16px; color: var(--primary-color); border-bottom: 1px solid #e5e7eb; }
+        .nav-menu { flex: 1; overflow-y: auto; padding: 10px 0; }
+        .nav-item { padding: 12px 20px; cursor: pointer; font-size: 14px; color: #4b5563; transition: 0.2s; border-left: 3px solid transparent; }
+        .nav-item:hover { background-color: #f9fafb; color: var(--accent-color); }
+        .nav-item.active { background-color: #eff6ff; color: var(--accent-color); border-left-color: var(--accent-color); font-weight: bold; }
+        .nav-category { padding: 10px 20px 5px; font-size: 12px; color: #9ca3af; text-transform: uppercase; margin-top: 10px; }
+
+        /* 主内容区 */
+        .main-content { flex: 1; padding: 30px 40px; overflow-y: auto; background-color: #fff; }
+        .content-section { display: none; max-width: 800px; margin: 0 auto; }
+        .content-section.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 卡片与按钮 */
+        h2 { color: var(--primary-color); border-bottom: 2px solid #edf2f7; padding-bottom: 10px; margin-top: 0; }
+        .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 20px; margin-bottom: 20px; }
+        .action-btn { background: var(--accent-color); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold; box-shadow: 0 2px 4px rgba(59,130,246,0.3); transition: 0.2s; }
+        .action-btn:hover { background: #2563eb; transform: translateY(-1px); }
+        .toggle-btn { background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-top: 15px; }
+        .toggle-btn:hover { background: #059669; }
+
+        /* 题目展示区 */
+        .material-box { background: #fff; padding: 15px; border-left: 4px solid #94a3b8; color: #475569; font-size: 14px; margin-bottom: 15px; line-height: 1.6; }
+        .question-box { font-weight: bold; color: #1e293b; font-size: 15px; }
+        .answer-box { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed #cbd5e1; color: #334155; line-height: 1.6; }
+        .answer-box.show { display: block; }
+        .highlight { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">🛠️ 工单处理中心 v3.0</div>
+        <div class="nav-menu">
+            <div class="nav-category">核心功能</div>
+            <div class="nav-item active" onclick="switchTab('random-mode')">🎲 随机抽单 (盲盒刷题)</div>
+            
+            <div class="nav-category">静态资料库</div>
+            <div class="nav-item" onclick="switchTab('material-words')">🎯 阅卷高频词</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="random-mode" class="content-section active">
+            <h2>🎲 沉浸式单题训练</h2>
+            <p style="color: #666; font-size: 13px;">点击下方按钮抽取随机题目，锻炼考场临场反应。</p>
+            
+            <button class="action-btn" onclick="generateRandomQuestion()">👉 抽取新任务 (Next)</button>
+
+            <div id="task-container" class="card" style="display: none; margin-top: 20px;">
+                <div style="font-size: 12px; color: #8b5cf6; font-weight: bold; margin-bottom: 10px;" id="q-tag">#标签</div>
+                <div class="material-box" id="q-material">材料内容加载中...</div>
+                <div class="question-box" id="q-ask">问题加载中...</div>
+                
+                <button class="toggle-btn" id="q-toggle-btn" onclick="toggleAnswer()">查看高分解析</button>
+                <div class="answer-box" id="q-answer">答案加载中...</div>
+            </div>
+        </div>
+
+        <div id="material-words" class="content-section">
+            <h2>🎯 阅卷吸睛高频词库</h2>
+            <div class="card">
+                <p><b>动词搭配：</b>夯实基础、创新机制、拓宽渠道、赋能升级、破解瓶颈、弥合鸿沟</p>
+                <p><b>2026杭州特色词：</b>数智驱动、全生命周期服务、新质生产力、三位一体、生态闭环、耐心资本</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 🌟 核心题库（以后增加题目，只需要往这个数组里加代码就行）
+        const questionBank = [
+            {
+                tag: "✈️ 经济发展 | 低空经济",
+                material: "杭州某区打造“低空经济产业园”，不仅提供办公场地，还引进了民航监管部门现场办公解决适航取证难。此外牵头高校成立实验室攻克避障算法，聚集上下游企业50余家形成产业链。",
+                ask: "Q: 请分析该区推动低空经济产业发展的具体举措。（150字内）",
+                answer: "<b>一是优化政务环境。</b>提供场地、引入监管部门现场办公，解决企业<span class='highlight'>适航取证痛点</span>。<br><b>二是强化技术赋能。</b>深化政校企合作，依托联合实验室<span class='highlight'>攻克核心算法</span>难关。<br><b>三是构筑产业生态。</b>引育上下游企业，实现全链路协同发展与<span class='highlight'>生态闭环</span>。"
+            },
+            {
+                tag: "🏢 基层治理 | 数智化",
+                material: "某街道推行“解纷码”，群众扫码提交纠纷。后台AI根据关键字分类，简单的派给网格员，复杂的推给司法所。系统会对高频投诉点位预警，提醒社区提前介入，实现矛盾不出街。",
+                ask: "Q: 请概括“解纷码”化解矛盾纠纷的成功经验。（100字内）",
+                answer: "<b>数智驱动，精准化解。</b>依托平台实现矛盾<span class='highlight'>自动分类与智能分流</span>；通过大数据分析实现<span class='highlight'>风险预警、提前介入</span>，变“事后灭火”为“前端防范”，构建“源头治理”新模式。"
+            },
+            {
+                tag: "👴 民生服务 | 银发经济",
+                material: "调研发现“数智康养”存在问题：高龄老人觉得操作复杂不会用；养老服务多为送餐保洁，缺乏心理慰藉和医疗；养老机构靠政府补贴，社会资本观望。",
+                ask: "Q: 针对上述问题，提出三条改进对策提纲。",
+                answer: "<b>一是推进“适老适配”，弥合数字鸿沟。</b>优化极简界面与语音交互，构建线下辅助体系。<br><b>二是聚焦多元诉求，提升供给精准度。</b>建立需求动态监测机制，推动服务向“发展型”转变。<br><b>三是强化政企联动，激发银发经济活力。</b>引导社会资本通过公建民营参与，打造新增长点。"
+            },
+            {
+                tag: "🚀 产业转型 | 新质生产力",
+                material: "2026年某传统园区面临转型。中小企业智能改造投入大，动力不足；拉了光纤但数据要素利用率低；老工人不懂智能设备，高精尖人才嫌配套差不愿来。",
+                ask: "Q: 就如何推动该园区“新质生产力”转型提出三条针对性建议。",
+                answer: "<b>一是加大政策帮扶，降低转型成本。</b>提供精准金融支持与补贴，打消企业顾虑。<br><b>二是深化数据赋能，激活要素价值。</b>开展数智化培训，引导企业实现全链路数字化生产。<br><b>三是完善配套引育，夯实人才支撑。</b>升级园区生活配套吸引高端人才，并开展老员工转岗技能培训。"
+            }
+        ];
+
+        let currentQuestionIndex = -1;
+
+        // 随机抽题功能
+        function generateRandomQuestion() {
+            // 隐藏答案（重置状态）
+            const answerBox = document.getElementById('q-answer');
+            answerBox.classList.remove('show');
+            document.getElementById('q-toggle-btn').textContent = '查看高分解析';
+
+            // 随机抽取一道题（确保不和上一道题重复）
+            let newIndex;
+            if (questionBank.length > 1) {
+                do {
+                    newIndex = Math.floor(Math.random() * questionBank.length);
+                } while (newIndex === currentQuestionIndex);
+            } else {
+                newIndex = 0;
+            }
+            currentQuestionIndex = newIndex;
+            const q = questionBank[newIndex];
+
+            // 渲染到页面
+            document.getElementById('q-tag').textContent = q.tag;
+            document.getElementById('q-material').textContent = q.material;
+            document.getElementById('q-ask').textContent = q.ask;
+            document.getElementById('q-answer').innerHTML = q.answer;
+
+            // 显示容器
+            document.getElementById('task-container').style.display = 'block';
+        }
+
+        // 显示/隐藏答案功能
+        function toggleAnswer() {
+            const answerBox = document.getElementById('q-answer');
+            const btn = document.getElementById('q-toggle-btn');
+            if (answerBox.classList.contains('show')) {
+                answerBox.classList.remove('show');
+                btn.textContent = '查看高分解析';
+            } else {
+                answerBox.classList.add('show');
+                btn.textContent = '隐藏解析';
+            }
+        }
+
+        // 切换左侧导航栏
+        function switchTab(tabId) {
+            document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+    </script>
+</body>
+</html>
